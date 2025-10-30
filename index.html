@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DataHaven: Pixel Hunt — buiductindz</title>
+<style>
+:root {
+  --accent: #66ffcc;
+  --accent-2: #7c3aed;
+  --bg: #030712;
+  --panel: rgba(255,255,255,0.05);
+  --text: #e6fff6;
+}
+body {
+  margin: 0;
+  font-family: Inter, Arial, sans-serif;
+  background: url("DataHaven_Hero_For_Animation.png") center/cover no-repeat fixed;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  color: var(--text);
+}
+.card {
+  width: 1100px;
+  max-width: 95%;
+  background: rgba(8,10,18,0.85);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 0 30px rgba(124,58,237,0.2);
+  backdrop-filter: blur(8px);
+  position: relative;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo-dot {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 20px rgba(102,255,204,0.4);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  transform: rotate(-8deg);
+}
+.logo-dot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+}
+h1 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--accent);
+}
+.lead {
+  color: #98f7d6;
+  font-size: 13px;
+}
+.controls {
+  display: flex;
+  gap: 10px;
+}
+input[type="file"], select, button {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: none;
+  font-size: 14px;
+}
+input[type="file"], select {
+  background: #0b1220;
+  color: #d9e1e8;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+button {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  color: #021;
+  font-weight: bold;
+  cursor: pointer;
+}
+.info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 12px 0;
+}
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 5px;
+  overflow: hidden;
+  margin-top: 5px;
+}
+.progress-inner {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  width: 0%;
+  transition: width 0.3s;
+}
+.game {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.panel {
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 10px;
+  box-shadow: inset 0 0 20px rgba(0,0,0,0.3);
+}
+canvas {
+  width: 500px;
+  height: 350px;
+  background: #000;
+  border-radius: 8px;
+  cursor: crosshair;
+}
+/* Popup */
+#popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.9);
+  background: rgba(10,12,18,0.9);
+  padding: 25px 35px;
+  border-radius: 12px;
+  text-align: center;
+  display: none;
+  box-shadow: 0 0 40px rgba(124,58,237,0.3);
+  animation: fadeIn 0.3s ease forwards;
+}
+#popup h2 {
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+@keyframes fadeIn {
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+/* Ripple effect */
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  transform: scale(0);
+  animation: rippleAnim 0.6s linear;
+  background: rgba(102,255,204,0.3);
+}
+@keyframes rippleAnim {
+  to { transform: scale(4); opacity: 0; }
+}
+/* Flash red */
+.flash {
+  animation: flashRed 0.2s ease;
+}
+@keyframes flashRed {
+  0% { background: rgba(255,0,0,0.3); }
+  100% { background: transparent; }
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <header>
+    <div class="title">
+      <div class="logo-dot"><img src="logo_dh.png" alt="DataHaven logo"></div>
+      <div>
+        <h1>DataHaven: Pixel Hunt</h1>
+        <div class="lead">AI-generated differences • Precision mode • Score +10/−5</div>
+      </div>
+    </div>
+    <div class="controls">
+      <input type="file" id="upload" accept="image/*">
+      <select id="difficulty">
+        <option value="easy">Easy (4)</option>
+        <option value="normal" selected>Normal (6)</option>
+        <option value="hard">Hard (8)</option>
+      </select>
+      <button id="startBtn">Start</button>
+    </div>
+  </header>
+
+  <div class="info">
+    <div>Score: <span id="score">0</span></div>
+    <div>Time: <span id="timer">60</span>s</div>
+    <div>Found: <span id="foundCount">0</span></div>
+  </div>
+
+  <div class="progress-bar"><div id="progress" class="progress-inner"></div></div>
+
+  <div class="game">
+    <div class="panel">
+      <p>Original</p>
+      <canvas id="canvasL" width="500" height="350"></canvas>
+    </div>
+    <div class="panel">
+      <p>Modified</p>
+      <canvas id="canvasR" width="500" height="350"></canvas>
+    </div>
+  </div>
+
+  <footer>buiductindz - newbie</footer>
+</div>
+
+<div id="popup">
+  <h2 id="popupTitle">✅ You Found Them All!</h2>
+  <p id="popupMsg">Congratulations!</p>
+  <button id="popupBtn">Restart</button>
+</div>
+
+<script>
+const upload = document.getElementById("upload");
+const startBtn = document.getElementById("startBtn");
+const canvasL = document.getElementById("canvasL");
+const canvasR = document.getElementById("canvasR");
+const ctxL = canvasL.getContext("2d");
+const ctxR = canvasR.getContext("2d");
+const timerEl = document.getElementById("timer");
+const scoreEl = document.getElementById("score");
+const foundEl = document.getElementById("foundCount");
+const popup = document.getElementById("popup");
+const popupBtn = document.getElementById("popupBtn");
+const popupTitle = document.getElementById("popupTitle");
+const popupMsg = document.getElementById("popupMsg");
+const progress = document.getElementById("progress");
+
+let img = new Image();
+let differences = [];
+let found = [];
+let score = 0;
+let time = 60;
+let countdown;
+let gameActive = false;
+let wrongClicks = 0;
+
+upload.addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    img.onload = () => {
+      ctxL.drawImage(img, 0, 0, canvasL.width, canvasL.height);
+      ctxR.drawImage(img, 0, 0, canvasR.width, canvasR.height);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+startBtn.onclick = () => {
+  if (!img.src) return alert("Please upload an image first!");
+  startGame();
+};
+
+function startGame() {
+  ctxL.drawImage(img, 0, 0, canvasL.width, canvasL.height);
+  ctxR.drawImage(img, 0, 0, canvasR.width, canvasR.height);
+  differences = [];
+  found = [];
+  score = 0;
+  wrongClicks = 0;
+  time = 60;
+  scoreEl.textContent = score;
+  foundEl.textContent = 0;
+  progress.style.width = "0%";
+  generateDifferences();
+  clearInterval(countdown);
+  countdown = setInterval(() => {
+    if (time <= 0) return endGame(false);
+    time--;
+    timerEl.textContent = time;
+  }, 1000);
+  gameActive = true;
+}
+
+function generateDifferences() {
+  const level = document.getElementById("difficulty").value;
+  const count = level === "easy" ? 4 : level === "hard" ? 8 : 6;
+  differences = [];
+
+  for (let i = 0; i < count; i++) {
+    const x = Math.random() * (canvasR.width - 40);
+    const y = Math.random() * (canvasR.height - 40);
+    const r = 10 + Math.random() * 10;
+    differences.push({ x, y, r });
+
+    const imgData = ctxR.getImageData(x - r, y - r, r * 2, r * 2);
+    const data = imgData.data;
+
+    for (let p = 0; p < data.length; p += 4) {
+      data[p] = data[p] * 0.9 + 15;
+      data[p + 1] = data[p + 1] * 0.9;
+      data[p + 2] = data[p + 2] * 0.9 + 10;
+      const avg = (data[p] + data[p+1] + data[p+2]) / 3;
+      data[p] = data[p] * 0.7 + avg * 0.3;
+      data[p+1] = data[p+1] * 0.7 + avg * 0.3;
+      data[p+2] = data[p+2] * 0.7 + avg * 0.3;
+    }
+
+    ctxR.putImageData(imgData, x - r, y - r);
+
+    const blurCanvas = document.createElement("canvas");
+    blurCanvas.width = r * 4;
+    blurCanvas.height = r * 4;
+    const bctx = blurCanvas.getContext("2d");
+    bctx.filter = "blur(3px)";
+    bctx.drawImage(canvasR, x - r * 2, y - r * 2, r * 4, r * 4, 0, 0, r * 4, r * 4);
+    ctxR.drawImage(blurCanvas, x - r * 2, y - r * 2);
+  }
+}
+
+canvasR.addEventListener("click", e => {
+  if (!gameActive) return;
+  const rect = canvasR.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  let hit = false;
+
+  differences.forEach((d, i) => {
+    if (!found.includes(i)) {
+      const dist = Math.hypot(d.x - x, d.y - y);
+      if (dist < d.r * 0.8) {
+        found.push(i);
+        hit = true;
+        score += 10;
+        createRipple(x, y);
+        ctxR.beginPath();
+        ctxR.arc(d.x, d.y, d.r + 4, 0, Math.PI * 2);
+        ctxR.strokeStyle = "lime";
+        ctxR.lineWidth = 2;
+        ctxR.stroke();
+      }
+    }
+  });
+
+  if (!hit) {
+    score -= 5;
+    wrongClicks++;
+    canvasR.classList.add("flash");
+    setTimeout(() => canvasR.classList.remove("flash"), 200);
+  }
+
+  scoreEl.textContent = score;
+  foundEl.textContent = found.length;
+  progress.style.width = (found.length / differences.length * 100) + "%";
+
+  if (wrongClicks >= 5) return endGame(false);
+  if (found.length === differences.length) endGame(true);
+});
+
+function createRipple(x, y) {
+  const ripple = document.createElement("span");
+  ripple.classList.add("ripple");
+  ripple.style.left = `${x}px`;
+  ripple.style.top = `${y}px`;
+  canvasR.parentElement.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 600);
+}
+
+function endGame(win) {
+  gameActive = false;
+  clearInterval(countdown);
+  popup.style.display = "block";
+  popupTitle.textContent = win ? "✅ You Found Them All!" : "⏰ Time’s Up!";
+  popupMsg.textContent = win ? "Great job! All differences found." : "Try again next round.";
+}
+
+popupBtn.onclick = () => {
+  popup.style.display = "none";
+  startGame();
+};
+</script>
+</body>
+</html>
